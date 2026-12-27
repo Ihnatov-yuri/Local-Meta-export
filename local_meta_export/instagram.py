@@ -1,6 +1,6 @@
 """Read an Instagram export."""
 
-from .model import Archive, Post, Story, load_threads, media_from, media_objects, rows_of
+from .model import Archive, Post, Story, label_groups, load_threads, media_from, media_objects, rows_of
 
 
 def read(source):
@@ -72,6 +72,14 @@ def read(source):
                 if x.get("timestamp"):
                     a.following.append((name, x["timestamp"]))
                     a.profile_urls.setdefault(name, x.get("href") or "")
+
+    # Other records show an account as address, real name and user name.
+    users = {n for n, _ in a.connections + a.following}
+    for _, data in source.find(r"/(liked_posts|saved_posts|story_likes|stories_viewed|suggested_profiles_viewed|blocked_profiles|posts_viewed)[^/]*\.json$"):
+        for texts in label_groups(data):
+            for real, user in zip(texts, texts[1:]):
+                if user in users and real != user and "://" not in real and len(real) <= 60:
+                    a.real_names.setdefault(user, real)
 
     for _, data in source.find(r"personal_information/personal_information\.json$"):
         for u in rows_of(data, "profile_user"):

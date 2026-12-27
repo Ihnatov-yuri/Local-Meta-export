@@ -56,7 +56,7 @@ def collect(a):
     people = {}
 
     def person(name):
-        return people.setdefault(name, {"name": name, "since": 0, "relation": [], "url": "", "count": 0, "last": 0,
+        return people.setdefault(name, {"name": name, "since": 0, "real": "", "relation": [], "url": "", "derived": False, "count": 0, "last": 0,
                                         "thread": None, "phones": {}, "emails": {}, "links": {}})
 
     relation = "Friend" if a.kind == "facebook" else "Follower"
@@ -73,6 +73,10 @@ def collect(a):
     for name, url in a.profile_urls.items():
         if name in people and re.match(r"https?://", url):
             people[name]["url"] = url.replace("instagram.com/_u/", "instagram.com/")
+            people[name]["derived"] = name in a.derived_urls
+    for user, real in a.real_names.items():
+        if user in people:
+            people[user]["real"] = real
 
     # Closed accounts all share one name, such as "Facebook user".
     seen = Counter(n for t in a.threads if t.kind == "people" for n in t.people if n != a.owner)
@@ -128,7 +132,7 @@ def vcard(people, date):
         if not numbers and not emails:
             continue
         first = min(x[1] for x in numbers + emails)
-        lines = ["BEGIN:VCARD", "VERSION:3.0", f"FN:{safe(p['name'])}", f"N:;{safe(p['name'])};;;"]
+        lines = ["BEGIN:VCARD", "VERSION:3.0", f"FN:{safe(p['real'] or p['name'])}", f"N:;{safe(p['real'] or p['name'])};;;"]
         lines += [f"TEL:{re.sub(r'[^0-9+]', '', x[0])}" for x in numbers] + [f"EMAIL:{safe(x[0])}" for x in emails]
         lines += [f"URL:{p['url']}"] if p["url"] else []
         lines += [f"NOTE:Written by this person in a chat\\, first on {date(first)}. It may belong to someone else.", "END:VCARD"]

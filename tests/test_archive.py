@@ -103,6 +103,9 @@ class ArchiveTest(unittest.TestCase):
         self.assertIn(b"TEL:+447700900123\r\nURL" if b"URL:" in card else b"TEL:+447700900123\r\nNOTE", card)
         ig = {p["n"]: p for p in viewer_data(self.ig)["people"]}
         self.assertEqual(ig["friend_3"]["u"], "https://www.instagram.com/friend_3")
+        self.assertEqual(ig["friend_3"]["a"], "Ada Birch")
+        self.assertEqual(people["Mira Stone"]["u"], "https://www.facebook.com/mira.stone.demo")
+        self.assertNotIn("u", people[make_demo.FRIENDS[5]])
 
 
 class SafetyTest(unittest.TestCase):

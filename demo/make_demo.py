@@ -191,6 +191,10 @@ def facebook(path):
     out.json(f"{a}/comments_and_reactions/comments.json", {"comments_v2": [
         {"timestamp": stamp(2015 + n % 11, 1 + n % 12, 3 + n % 20), "data": [{"comment": {"comment": r.choice(["Lovely!", "Count me in", "That view 😍", "Where is this?"])}}],
          "title": f"{OWNER} commented on {r.choice(FRIENDS)}'s photo."} for n in range(40)]})
+    out.json(f"{a}/comments_and_reactions/likes_and_reactions.json", [
+        {"timestamp": stamp(2024, 1 + n, 5), "label_values": [{"label": "Reaction", "value": "Like"}, {"label": "URL", "value": f"https://www.facebook.com/{user}/posts/pfbid{n}"},
+                                                              {"dict": [{"label": "Name", "value": name}], "title": "Owner"}]}
+        for n, (user, name) in enumerate([("mira.stone.demo", FRIENDS[0]), ("mira.stone.demo", FRIENDS[0]), ("first.page", FRIENDS[5]), ("second.page", FRIENDS[5])])])
     out.json("connections/friends/your_friends.json", {"friends_v2": [{"name": f, "timestamp": stamp(2014 + i, 4, 2)} for i, f in enumerate(FRIENDS)]})
     out.json("ads_information/advertisers_you've_interacted_with.json", [{"timestamp": stamp(2025, 9, n), "label_values": [{"label": "Action", "value": "Click"}, {"label": "Title", "value": x}]}
                                                                         for n, x in enumerate(["Tents and more", "Night train tickets", "Rain jackets"], 1)])
@@ -221,6 +225,8 @@ def instagram(path):
     out.json(f"{a}/media/profile_photos.json", {"ig_profile_picture": [{"uri": "media/profile/me.jpg", "creation_timestamp": stamp(2024, 1, 1)}]})
     out.json(f"{a}/comments/post_comments_1.json", [{"string_map_data": {"Comment": {"value": "Great light"}, "Media Owner": {"value": "mira.stone"}, "Time": {"timestamp": stamp(2023, 1 + n, 5)}}} for n in range(10)])
     out.json("connections/followers_and_following/followers_1.json", [{"title": "", "string_list_data": [{"href": f"https://www.instagram.com/friend_{n}", "value": f"friend_{n}", "timestamp": stamp(2017 + n % 9, 5, 5)}]} for n in range(60)])
+    out.json(f"{a}/likes/liked_posts.json", [{"timestamp": stamp(2025, 2, 2), "label_values": [{"title": "Owner", "dict": [
+        {"label": "URL", "value": "https://www.instagram.com/friend_3"}, {"label": "Name", "value": "Ada Birch"}, {"label": "Username", "value": "friend_3"}]}]}])
     out.json("logged_information/link_history/link_history.json", [{"timestamp": stamp(2025, 9, 3), "label_values": [{"label": "Website link", "value": "https://example.org/tents"}]}])
     chats(out, a, 9)
     out.z.close()

@@ -159,12 +159,13 @@ Instagram archives get their own colours:
 | | Facebook | Instagram |
 | --- | --- | --- |
 | People | Friends, followed profiles and everyone you chatted with | Followers, followed accounts and everyone you chatted with |
-| Profile link | Not part of the export. The app offers a name search on Facebook | Exact link for followers and followed accounts |
+| Profile link | Not listed by Facebook. The app works it out from posts you reacted to, and offers a name search for the rest | Exact link for followers and followed accounts, with the real name when another record has it |
 | Phone numbers, emails | Found in chat messages | Found in chat messages |
 
 - `Contacts.csv` opens in Excel, Numbers or Google Sheets.
 - `Contacts with phone or email.vcf` can be imported into Apple, Google or Outlook contacts. It holds only what people wrote **themselves**. Look through it first: someone may have sent you a number that belongs to another person.
 - A number counts only when it starts with `+`, `0` or an area code in brackets. This keeps card numbers, tax numbers and booking codes out, and it misses numbers written in other ways.
+- Worked out Facebook links are marked in the spreadsheet. Names with a mixed picture, such as two people with one name, are left out.
 - Facebook and Instagram contacts stay in separate lists, because the exports share no common ID.
 
 **Repairs on the way**

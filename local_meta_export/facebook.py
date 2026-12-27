@@ -1,6 +1,10 @@
 """Read a Facebook export. Relies on keys, since labels follow the account language."""
 
-from .model import Archive, Post, Story, load_threads, media_from, media_objects, rows_of
+import re
+from collections import Counter, defaultdict
+from urllib.parse import unquote
+
+from .model import Archive, Post, Story, label_groups, load_threads, media_from, media_objects, rows_of
 
 PROFILE_ALBUMS = {
     "profile pictures", "profilbilder", "profielfoto's", "profielfoto’s", "photos de profil", "fotos del perfil",
@@ -89,7 +93,34 @@ def read(source):
         a.following += [(f.get("name", ""), f["timestamp"]) for f in rows_of(data, "following") if f.get("timestamp")]
 
     _highlights(source, a)
+    _profile_urls(source, a)
     return a
+
+
+POST_OF = re.compile(r"https?://(?:www\.|m\.)?facebook\.com/([\w.%-]{4,})/(?:posts|videos|photos|activity)/")
+POST_OF_ID = re.compile(r"https?://(?:www\.|m\.)?facebook\.com/(?:permalink|story|profile)\.php\?(?:\S*&)?id=(\d+)")
+NOT_USERS = {"groups", "events", "pages", "watch", "photo", "stories", "reel", "share", "permalink.php"}
+
+
+def _profile_urls(source, a):
+    """Friends come without an address. Reactions name the author of a post next to the address of the post."""
+    known = {" ".join(n.split()).casefold(): n for n, _ in a.connections}
+    seen = defaultdict(Counter)
+    for _, data in source.find(r"likes_and_reactions[^/]*\.json$"):
+        for row in data if isinstance(data, list) else []:
+            texts = [t for g in label_groups(row) for t in g]
+            users = {unquote(u) for t in texts for u in POST_OF.findall(t)} - NOT_USERS
+            users |= {f"profile.php?id={i}" for t in texts for i in POST_OF_ID.findall(t)}
+            names = {known[k] for t in texts if (k := " ".join(t.split()).casefold()) in known}
+            if len(users) == 1 and len(names) == 1:
+                seen[names.pop()][users.pop()] += 1
+    owners = Counter(u for c in seen.values() for u in c)
+    for name, users in seen.items():
+        user, n = users.most_common(1)[0]
+        # Two people with one name, or a post on someone else's page, give a mixed picture: leave those out.
+        if n / sum(users.values()) >= 0.7 and owners[user] == 1:
+            a.profile_urls[name] = f"https://www.facebook.com/{user}"
+            a.derived_urls.add(name)
 
 
 def _parts(item):

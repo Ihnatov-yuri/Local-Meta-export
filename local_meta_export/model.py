@@ -64,6 +64,8 @@ class Archive:
     connections: list = field(default_factory=list)  # (name, t)
     following: list = field(default_factory=list)    # (name, t)
     profile_urls: dict = field(default_factory=dict) # name -> address, only when the export has it
+    derived_urls: set = field(default_factory=set)   # names whose address was worked out from other records
+    real_names: dict = field(default_factory=dict)   # user name -> real name
 
 
 def media_from(item, fallback_t=0):
@@ -95,6 +97,23 @@ def media_objects(value, found=None):
     elif isinstance(value, list):
         for v in value:
             media_objects(v, found)
+    return found
+
+
+def label_groups(value, found=None):
+    """Each {"label": ..., "value": ...} group as a list of its texts. Labels are skipped, they are translated."""
+    found = [] if found is None else found
+    if isinstance(value, dict):
+        for k in ("label_values", "dict"):
+            if isinstance(value.get(k), list):
+                texts = [x["value"] for x in value[k] if isinstance(x, dict) and isinstance(x.get("value"), str) and x["value"]]
+                if texts:
+                    found.append(texts)
+        for v in value.values():
+            label_groups(v, found)
+    elif isinstance(value, list):
+        for v in value:
+            label_groups(v, found)
     return found
 
 

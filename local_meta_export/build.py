@@ -257,10 +257,10 @@ class Builder:
         if self.people:
             theirs = lambda rows, own: "; ".join(x[0] for x in rows if x[2] == own)
             self._csv("Contacts/Contacts.csv",
-                      ["Name", "Relation", "Since", "Messages", "Last message", "Profile", "Phones they wrote", "Emails they wrote",
+                      ["Name", "Real name", "Relation", "Since", "Messages", "Last message", "Profile", "Profile source", "Phones they wrote", "Emails they wrote",
                        "Profile links they wrote", "Phones and emails you wrote in this chat"],
-                      [[p["name"], ", ".join(p["relation"]), stamp(p["since"]) if p["since"] else "", p["count"] or "",
-                        stamp(p["last"]) if p["last"] else "", p["url"], theirs(p["phones"], False), theirs(p["emails"], False),
+                      [[p["name"], p["real"], ", ".join(p["relation"]), stamp(p["since"]) if p["since"] else "", p["count"] or "",
+                        stamp(p["last"]) if p["last"] else "", p["url"], ("worked out from your reactions" if p["derived"] else "export") if p["url"] else "", theirs(p["phones"], False), theirs(p["emails"], False),
                         theirs(p["links"], False), theirs(p["phones"] + p["emails"], True)] for p in self.people])
             cards = contacts.vcard(self.people, lambda t: f"{self.dt(t):%Y-%m-%d}")
             if cards:
@@ -345,7 +345,7 @@ class Builder:
     def _person(self, p):
         r = {"n": p["name"]}
         found = lambda rows: [[v, self.wall(t), int(own)] for v, t, own in rows]
-        for k, v in (("r", p["relation"]), ("s", self.wall(p["since"])), ("u", p["url"]), ("c", p["count"]), ("z", self.wall(p["last"])),
+        for k, v in (("a", p["real"]), ("g", int(p["derived"])), ("r", p["relation"]), ("s", self.wall(p["since"])), ("u", p["url"]), ("c", p["count"]), ("z", self.wall(p["last"])),
                      ("p", found(p["phones"])), ("e", found(p["emails"])), ("l", found(p["links"]))):
             if v:
                 r[k] = v
