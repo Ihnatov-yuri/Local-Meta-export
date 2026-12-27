@@ -19,7 +19,7 @@ Everything runs on your own computer. No account, no upload, no AI.
 | **Windows** 10 or 11 | [Local-Meta-export-Windows.exe](https://github.com/Ihnatov-yuri/Local-Meta-export/releases/latest/download/Local-Meta-export-Windows.exe) |
 | **Linux**, x86-64 | [Local-Meta-export-Linux.tar.gz](https://github.com/Ihnatov-yuri/Local-Meta-export/releases/latest/download/Local-Meta-export-Linux.tar.gz) |
 
-No Python and no installation needed. All versions and checksums are on the [releases page](https://github.com/Ihnatov-yuri/Local-Meta-export/releases/latest). Not sure which Mac you have? Open the Apple menu and **About This Mac**: "Chip: Apple M..." means M1 or newer.
+No Python and no installation needed. All versions and checksums are on the [releases page](https://github.com/Ihnatov-yuri/Local-Meta-export/releases/latest). Not sure which Mac you have? Open the Apple menu and **About This Mac**: "Chip: Apple M..." means M1 or newer. The Intel version also runs on these Macs, a bit slower, after macOS offers to install Rosetta.
 
 ## How it works, in short
 
