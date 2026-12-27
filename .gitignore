@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+demo/out/
+# Never commit an export or an archive
+*.zip
+Facebook Archive*/
+Instagram Archive*/

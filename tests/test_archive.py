@@ -1,0 +1,108 @@
+"""Run with: python -m unittest discover tests"""
+
+import json
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).parent.parent
+sys.path[:0] = [str(ROOT), str(ROOT / "demo")]
+
+import make_demo  # noqa: E402
+from local_meta_export import media  # noqa: E402
+from local_meta_export.build import Builder, clean  # noqa: E402
+from local_meta_export.source import ExportError, Source, fix_text  # noqa: E402
+
+
+def viewer_data(result):
+    text = (Path(result["folder"]) / "app/data.js").read_text("utf-8")
+    return json.loads(text[len("window.D="):])
+
+
+class ArchiveTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.exports = make_demo.make(Path(cls.tmp.name) / "in")
+        cls.fb = Builder([next(cls.exports.glob("facebook*"))], cls.tmp.name, "Europe/Paris").run()
+        cls.ig = Builder([next(cls.exports.glob("instagram*"))], cls.tmp.name, "UTC").run()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_nothing_is_lost(self):
+        for r in (self.fb, self.ig):
+            self.assertEqual((r["missing"], r["problems"]), ([], []))
+            for p in viewer_data(r)["M"]:
+                self.assertTrue((Path(r["folder"]) / p).exists(), p)
+
+    def test_counts(self):
+        self.assertEqual((self.fb["posts"], self.fb["stories"], self.fb["comments"]), (74, 46, 40))
+        self.assertEqual((self.ig["posts"], self.ig["stories"], self.ig["comments"]), (48, 60, 10))
+
+    def test_owner_names_and_requests(self):
+        d = viewer_data(self.fb)
+        self.assertEqual(d["me"]["n"], "Robin Vale")
+        kinds = {t["n"]: t["g"] for t in d["threads"]}
+        self.assertEqual((kinds["Zoë Hart"], kinds["Lake crew"], kinds["Lucky Winner Desk"]), (0, 1, 2))
+
+    def test_highlight_text(self):
+        d = viewer_data(self.fb)
+        self.assertEqual(len(d["hl"]), 4)
+        self.assertIn("Heron Lake, stop 1", [s.get("x") for s in d["stories"]])
+
+    def test_picture_metadata(self):
+        photo = next((Path(self.ig["folder"]) / "Photos").rglob("*_0_0.jpg"))
+        with Image.open(photo) as image:
+            exif = image.getexif()
+            taken, gps = exif.get_ifd(0x8769)[0x9003], exif.get_ifd(0x8825)
+        self.assertRegex(taken, r"^20\d\d:\d\d:\d\d ")
+        self.assertEqual((gps[1], gps[3], float(gps[2][0]), float(gps[4][1])), ("N", "W", 10.0, 15.0))
+
+    def test_wrong_extension_is_fixed(self):
+        folder = Path(self.fb["folder"])
+        self.assertFalse(list((folder / "Photos").rglob("*.avif")))
+
+    def test_picture_data_is_untouched(self):
+        data = make_demo.jpeg(make_demo.picture("x", (64, 64)))
+        tagged = media.tag_jpeg(data, media.exif_block("2020:01:02 03:04:05", "+01:00", (-33.9, 18.4), ("A", "B")), "Tea & <cake>")
+        self.assertGreater(len(tagged), len(data))
+        cut = data.index(b"\xff\xdb")
+        self.assertTrue(tagged.endswith(data[cut:]))
+
+
+class SafetyTest(unittest.TestCase):
+    def test_text_repair(self):
+        self.assertEqual(fix_text("Zo\u00c3\u00ab"), "Zoë")
+        self.assertEqual(fix_text("Zoë ✓"), "Zoë ✓")
+
+    def test_names(self):
+        self.assertEqual(clean('a/b:c*"d" .'), "a b c d")
+        self.assertEqual(clean("CON"), "CON file")
+
+    def test_paths_cannot_escape(self):
+        with tempfile.TemporaryDirectory() as t:
+            z = Path(t) / "facebook-x.zip"
+            with zipfile.ZipFile(z, "w") as f:
+                f.writestr("../../evil.json", "{}")
+                f.writestr("your_facebook_activity/posts/your_posts_1.json", "[]")
+            s = Source([z])
+            self.assertEqual(list(s.entries), ["your_facebook_activity/posts/your_posts_1.json"])
+            s.close()
+
+    def test_html_export_is_explained(self):
+        with tempfile.TemporaryDirectory() as t:
+            z = Path(t) / "facebook-x.zip"
+            with zipfile.ZipFile(z, "w") as f:
+                f.writestr("index.html", "")
+            with self.assertRaisesRegex(ExportError, "JSON"):
+                Source([z])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "local-meta-export"
+version = "0.1.0"
+description = "Turn Facebook and Instagram data exports into a private, searchable offline archive."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = ["pillow>=10", "tzdata; platform_system == 'Windows'"]
+
+[project.scripts]
+local-meta-export = "local_meta_export.__main__:main"
+
+[tool.setuptools]
+packages = ["local_meta_export"]
+
+[tool.setuptools.package-data]
+local_meta_export = ["*.html"]
