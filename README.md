@@ -10,6 +10,17 @@ Everything runs on your own computer. No account, no upload, no AI.
 
 *All pictures and people in these screenshots are invented by the demo script.*
 
+## Why leave Meta
+
+I wrote an article about what Meta does with your data: **[Why I would quit Meta, and how to keep your photos](https://ihnatov.nl/quit-meta/)**.
+
+- Meta earns most of its money from ads, and uses what you post and do to choose them.
+- Meta uses public posts by adults to train its AI.
+- Courts and regulators have fined Meta or ruled against it many times.
+- You can download your data, keep it with this app, and then delete your account.
+
+The article lists its sources.
+
 ## Download the app
 
 | Your computer | Download |
