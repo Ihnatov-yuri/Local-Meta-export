@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import statistics
+import time
 import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -112,7 +113,7 @@ class Builder:
             self._put(m.uri, f"{top}/{self.dt(t).year}" if t else f"{top}/Undated", t)
         used = set()
         for t in self.a.threads:
-            group = {"people": "People", "groups": "Groups", "requests": "Requests", "notices": "Notices"}[t.kind]
+            group = {"people": "People", "groups": "Groups", "requests": "Spam and unanswered", "notices": "Empty notices"}[t.kind]
             name = clean(t.title, 50) or "No name"
             n, unique = 2, name
             while (group + unique).casefold() in used:
@@ -359,7 +360,7 @@ class Builder:
             wide = wide or [p for p in a.posts if p.media and ix(p.media[0]) in self.looks]
             cover = ix(max(wide, key=lambda p: (p.likes or 0, p.t)).media[0]) if wide else None
         data = {
-            "site": self.kind, "me": {"n": a.owner or "My archive", "a": ix(a.avatar) if a.avatar else None, "c": cover},
+            "site": self.kind, "made": self.wall(time.time()), "me": {"n": a.owner or "My archive", "a": ix(a.avatar) if a.avatar else None, "c": cover},
             "posts": posts, "stories": stories, "media": items, "comments": comments, "threads": threads,
             "hl": [[n, k] for n, us in a.highlights if (k := [at[u] for u in us if u in at])],
             "notes": [[t, x, self.wall(w)] for t, x, w in a.notes], "M": self.shown,
@@ -371,7 +372,9 @@ class Builder:
         self._js("app/stored.js", "STORED(", stored.tables(self.source, self.dt), ")")
         if data["geo"]:
             shutil.copyfile(HERE / "land.js", self.out / "app/land.js")
-        shutil.copyfile(HERE / "viewer.html", self.out / "START HERE.html")
+        # The number makes browsers load fresh data after an update.
+        page = (HERE / "viewer.html").read_text("utf-8").replace('src="app/data.js"', f'src="app/data.js?{int(time.time())}"')
+        self._write("START HERE.html", page)
 
     def _places(self):
         """[latitude, longitude, picture, time, place name] for everything that can go on the map."""

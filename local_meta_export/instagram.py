@@ -1,6 +1,6 @@
 """Read an Instagram export."""
 
-from .model import Archive, Post, Story, label_groups, load_threads, media_from, media_objects, rows_of
+from .model import Archive, Post, Story, label_groups, load_threads, media_from, media_objects, rows_of, sort_out
 
 
 def read(source):
@@ -86,6 +86,7 @@ def read(source):
             values = [v.get("value") for v in (u.get("string_map_data") or {}).values() if v.get("value")]
             name = (u.get("string_map_data") or {}).get("Name", {}).get("value")
             a.owner = a.owner or name or (values[0] if values else "")
+    sort_out(a)
     return a
 
 

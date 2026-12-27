@@ -68,6 +68,9 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual(d["me"]["n"], "Robin Vale")
         kinds = {t["n"]: t["g"] for t in d["threads"]}
         self.assertEqual((kinds["Zoë Hart"], kinds["Lake crew"], kinds["Lucky Winner Desk"]), (0, 1, 2))
+        self.assertEqual((kinds["Hot Deals 24/7"], kinds["Unknown Sender"]), (2, 2))
+        names = {p["n"] for p in d["people"]}
+        self.assertFalse(names & {"Stranger 1", "Unknown Sender", "Lucky Winner Desk"})
 
     def test_map_and_best_photos(self):
         fb, ig = viewer_data(self.fb), viewer_data(self.ig)

@@ -142,6 +142,14 @@ def chats(out, root, shift=0):
         "participants": [{"name": x} for x in (*FRIENDS[:3], OWNER)], "title": "Lake crew",
         "messages": [{"sender_name": x, "timestamp_ms": stamp(2024, 6, 1, 18, i) * 1000, "content": c}
                      for i, (x, c) in enumerate(zip([*FRIENDS[:3], OWNER] * 3, CHAT))]})
+    crowd = [f"Stranger {n}" for n in range(1, 41)]
+    out.json(f"{root}/messages/filtered_threads/deals_401/message_1.json", {
+        "participants": [{"name": x} for x in (*crowd, OWNER)], "title": "Hot Deals 24/7",
+        "messages": [{"sender_name": OWNER, "timestamp_ms": stamp(2025, 4, 9) * 1000, "content": "You left the group."}]
+        + [{"sender_name": x, "timestamp_ms": stamp(2025, 4, 8, 9, n) * 1000, "content": "Call +44 7700 900999 now"} for n, x in enumerate(crowd)]})
+    out.json(f"{root}/messages/inbox/unknown_402/message_1.json", {
+        "participants": [{"name": "Unknown Sender"}, {"name": OWNER}], "title": "Unknown Sender",
+        "messages": [{"sender_name": "Unknown Sender", "timestamp_ms": stamp(2025, 5, 3) * 1000, "content": "Look at this https://example.net/x write to win@example.net"}]})
     out.json(f"{root}/messages/message_requests/prize_400/message_1.json", {
         "participants": [{"name": "Lucky Winner Desk"}, {"name": OWNER}], "title": "Lucky Winner Desk",
         "messages": [{"sender_name": "Lucky Winner Desk", "timestamp_ms": stamp(2025, 3, 3) * 1000, "content": "You won a prize! Click here to claim it."}]})

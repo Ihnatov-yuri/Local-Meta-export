@@ -191,7 +191,7 @@ Instagram archives get their own colours:
 - Puts dates, captions, camera names and GPS positions from the export back into JPEG files, and dates into MP4 files. The picture data itself is not changed.
 - Fixes broken letters in names and texts, such as `ZoÃ«` for Zoë.
 - Fixes wrong file endings. Meta often labels ordinary JPEG files as `.heic`, `.webp` or `.avif`.
-- Moves message requests and empty "you are now friends" notices out of the main chat list.
+- Sets spam aside: message requests, spam groups and strangers you never answered go to **Spam and unanswered**, and empty "you are now friends" notices get their own list. Nothing is deleted. Contacts and statistics leave them out.
 - Shows a picture once when it was both a story and a post. No file is deleted.
 - Checks that every file arrived, and warns when a ZIP part seems to be missing.
 

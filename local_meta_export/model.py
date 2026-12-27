@@ -135,7 +135,7 @@ THREAD_FILE = re.compile(
 
 
 def load_threads(source):
-    """Join message files into threads and sort out requests and empty notices."""
+    """Join message files into threads and mark message requests. See sort_out for the rest."""
     groups, boxes = defaultdict(list), {}
     for name in source.json_names:
         m = THREAD_FILE.search(name)
@@ -162,14 +162,30 @@ def load_threads(source):
         t = Thread(key, title, people, messages, "groups" if len(people) > 2 else "people")
         t.shape = _notice_shape(t, owner)
         templates[t.shape] += 1
-        wrote = any(m.get("sender_name") == owner for m in messages)
-        if not wrote and boxes[key] in ("filtered_threads", "message_requests"):
+        t.own = sum(m.get("sender_name") == owner for m in messages)
+        # Leaving a spam group leaves one message of your own behind, so one or two do not count as an answer.
+        if boxes[key] in ("filtered_threads", "message_requests") and t.own <= 2 and t.own < len(messages) * 0.2:
             t.kind = "requests"
         threads.append(t)
     for t in threads:
         if t.kind == "people" and t.shape and (t.shape == "empty" or templates[t.shape] >= 5):
             t.kind = "notices"
     return owner, threads
+
+
+def sort_out(a):
+    """Set aside strangers you never answered, when they sent a link or wrote only once or twice.
+
+    Friends, followed people and strangers who kept writing without links stay in the main list.
+    """
+    known = {n for n, _ in a.connections + a.following} | set(a.real_names.values())
+    for t in a.threads:
+        if t.kind not in ("people", "groups") or t.own or any(p in known for p in t.people if p != a.owner):
+            continue
+        link = any("://" in (m.get("content") or "") or (m.get("share") or {}).get("link", "").startswith("http") and "instagram.com" not in m["share"]["link"]
+                   for m in t.messages)
+        if link or len(t.messages) < 3 or t.kind == "groups":
+            t.kind = "requests"
 
 
 def _notice_shape(thread, owner):
@@ -182,9 +198,10 @@ def _notice_shape(thread, owner):
     text = m.get("content") or ""
     if not text:
         return "empty"
-    if len(text) < 25:
+    if len(text) < 12:
         return ""
+    plain = text
     for name in thread.people:
         for part in sorted(name.split(), key=len, reverse=True):
             text = text.replace(part, "*")
-    return re.sub(r"(\* ?)+", "* ", text).strip()
+    return re.sub(r"(\* ?)+", "* ", text).strip() if text != plain or len(text) >= 25 else ""

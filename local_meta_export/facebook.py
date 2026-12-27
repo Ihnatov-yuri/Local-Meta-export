@@ -4,7 +4,7 @@ import re
 from collections import Counter, defaultdict
 from urllib.parse import unquote
 
-from .model import Archive, Post, Story, label_groups, load_threads, media_from, media_objects, rows_of
+from .model import Archive, Post, Story, label_groups, load_threads, media_from, media_objects, rows_of, sort_out
 
 PROFILE_ALBUMS = {
     "profile pictures", "profilbilder", "profielfoto's", "profielfoto’s", "photos de profil", "fotos del perfil",
@@ -94,6 +94,7 @@ def read(source):
 
     _highlights(source, a)
     _profile_urls(source, a)
+    sort_out(a)
     return a
 
 
