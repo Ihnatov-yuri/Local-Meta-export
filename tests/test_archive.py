@@ -1,6 +1,7 @@
 """Run with: python -m unittest discover tests"""
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -106,6 +107,18 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual(ig["friend_3"]["a"], "Ada Birch")
         self.assertEqual(people["Mira Stone"]["u"], "https://www.facebook.com/mira.stone.demo")
         self.assertNotIn("u", people[make_demo.FRIENDS[5]])
+
+
+class PageTest(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+    def test_page_scripts_parse(self):
+        for name in ("viewer.html", "ui.html"):
+            page = (ROOT / "local_meta_export" / name).read_text("utf-8")
+            script = page[page.rindex("<script>") + 8:page.rindex("</script>")]
+            with tempfile.TemporaryDirectory() as t:
+                file = Path(t) / "page.js"
+                file.write_text(script, "utf-8")
+                subprocess.run([shutil.which("node"), "--check", str(file)], check=True)
 
 
 class SafetyTest(unittest.TestCase):
