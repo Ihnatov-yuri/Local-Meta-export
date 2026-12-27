@@ -219,11 +219,24 @@ def instagram(path):
     out.z.close()
 
 
+def split(path, parts):
+    """Spread one export over several ZIP files, the way Meta delivers large ones."""
+    with zipfile.ZipFile(path) as z:
+        files = [(i.filename, z.read(i)) for i in z.infolist()]
+    path.unlink()
+    media = [f for f in files if not f[0].endswith(".json")]
+    for n, code in enumerate(parts):
+        with zipfile.ZipFile(path.with_name(f"{path.stem}-{code}.zip"), "w") as z:
+            for name, data in media[n::len(parts)] + ([f for f in files if f[0].endswith(".json")] if n == 0 else []):
+                z.writestr(name, data)
+
+
 def make(folder):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    facebook(folder / "facebook-robin.vale-demo-A1.zip")
-    instagram(folder / "instagram-robin.vale-demo-B1.zip")
+    facebook(folder / "facebook-robinvale-01.10.2025.zip")
+    split(folder / "facebook-robinvale-01.10.2025.zip", ["Ab12Cd34", "Ef56Gh78", "Jk90Lm12"])
+    instagram(folder / "instagram-robin.vale-2025-10-01-Np34Qr56.zip")
     return folder
 
 

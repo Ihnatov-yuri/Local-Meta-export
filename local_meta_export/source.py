@@ -85,8 +85,10 @@ class Source:
                 raise ExportError(
                     "This export is in HTML format. Request it again from Meta and choose the JSON format."
                 )
-            raise ExportError("No JSON files found. Is this a Facebook or Instagram export?")
+            raise ExportError("No data files found. The chosen ZIP may be only one part of an export. Choose all parts together.")
         text = "\n".join(names)
+        if "your_instagram_activity/" in text and "your_facebook_activity/" in text:
+            raise ExportError("These files come from both Facebook and Instagram. Build one archive at a time.")
         if "your_instagram_activity/" in text or "followers_and_following/" in text or "ig_stories" in text:
             return "instagram"
         if re.search(r"your_facebook_activity/|your_posts|/friends/|messages/inbox/", text):

@@ -72,6 +72,7 @@ class Builder:
         self.a.comments.sort(key=lambda c: c["t"])
         self.a.threads.sort(key=lambda t: -t.messages[-1].get("timestamp_ms", 0))
         self._plan()
+        self._check_parts()
         self._copy()
         self._raw()
         self._thumbs()
@@ -121,6 +122,15 @@ class Builder:
                               0 if "stickers_used" in uri else m.get("timestamp_ms", 0) // 1000)
         for uri in self.source.media_names:
             self._put(uri, "Other files/" + (clean(uri.split("/")[-2], 40) if "/" in uri else "files"))
+
+    def _check_parts(self):
+        """The data files name every photo and video, so a forgotten ZIP part shows up here."""
+        named = {u for p in self.a.posts for u in p.media} | {s.uri for s in self.a.stories} | set(self.a.media)
+        named |= {u for t in self.a.threads for m in t.messages for u in message_files(m)}
+        lost = [u for u in named if u and "://" not in u and u not in self.source.entries]
+        if lost:
+            self.problems.append(f"{len(lost):,} photos, videos or files are named in the export but not included. "
+                                 "A ZIP part is probably missing. Add all parts and build the archive again.")
 
     @staticmethod
     def _when(m):

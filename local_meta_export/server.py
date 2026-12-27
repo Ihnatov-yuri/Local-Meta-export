@@ -8,7 +8,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import media
+from . import media, picker
 from .build import Builder
 from .source import ExportError
 
@@ -42,17 +42,23 @@ class State:
 
 
 def exports_nearby():
-    """Export ZIPs in Downloads and on the Desktop, grouped the way Meta names the parts."""
-    groups = {}
+    """Export ZIPs in Downloads, on the Desktop and in the current folder."""
+    files = set()
     for folder in (Path.home() / "Downloads", Path.home() / "Desktop", Path.cwd()):
         try:
-            files = [f for f in folder.iterdir() if NAMED.match(f.name)]
+            files.update(f for f in folder.iterdir() if NAMED.match(f.name))
         except OSError:
             continue
-        for f in files:
-            key = str(f.parent / re.sub(r"-[^-]+$", "", f.stem))
-            groups.setdefault(key, {})[str(f)] = f.stat().st_size
-    return [{"name": Path(k).name, "folder": str(Path(k).parent), "paths": sorted(v), "size": sum(v.values())} for k, v in sorted(groups.items())]
+    return grouped(files)
+
+
+def grouped(files):
+    """Put the parts of one export together. Meta names them alike up to the last dash."""
+    groups = {}
+    for f in map(Path, files):
+        name = re.sub(r"-[^-]+$", "", f.stem) if NAMED.match(f.name) else "Chosen files"
+        groups.setdefault((str(f.parent), name), {})[str(f)] = f.stat().st_size
+    return [{"name": name, "folder": folder, "paths": sorted(v), "size": sum(v.values())} for (folder, name), v in sorted(groups.items())]
 
 
 def serve(port=0, open_browser=True):
@@ -86,7 +92,7 @@ def serve(port=0, open_browser=True):
                 if self._allowed(False):
                     self._send(PAGE.read_bytes().replace(b"__TOKEN__", token.encode()), "text/html")
             elif self.path == "/api/exports" and self._allowed():
-                self._send({"exports": exports_nearby(), "ocr": bool(media.tool("tesseract")), "video": bool(media.tool("ffmpeg"))})
+                self._send({"exports": exports_nearby(), "ocr": bool(media.tool("tesseract")), "pick": bool(picker.command())})
             elif self.path == "/api/status" and self._allowed():
                 self._send(state.job)
             elif not self.path.startswith("/api/"):
@@ -104,6 +110,8 @@ def serve(port=0, open_browser=True):
                         raise ExportError(f"File not found: {missing[0]}" if missing else "Choose an export first.")
                     state.start({**body, "paths": paths})
                     self._send({"ok": True})
+                elif self.path == "/api/choose" and picker.command():
+                    self._send({"exports": grouped(p for p in picker.choose_files() if Path(p).is_file())})
                 elif self.path == "/api/open" and state.job.get("state") == "done":
                     webbrowser.open(Path(state.job["result"]["start"]).as_uri())
                     self._send({"ok": True})

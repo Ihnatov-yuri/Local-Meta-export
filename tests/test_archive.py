@@ -15,6 +15,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "demo")]
 import make_demo  # noqa: E402
 from local_meta_export import media  # noqa: E402
 from local_meta_export.build import Builder, clean  # noqa: E402
+from local_meta_export.server import grouped  # noqa: E402
 from local_meta_export.source import ExportError, Source, fix_text  # noqa: E402
 
 
@@ -28,7 +29,7 @@ class ArchiveTest(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.exports = make_demo.make(Path(cls.tmp.name) / "in")
-        cls.fb = Builder([next(cls.exports.glob("facebook*"))], cls.tmp.name, "Europe/Paris").run()
+        cls.fb = Builder(sorted(cls.exports.glob("facebook*")), cls.tmp.name, "Europe/Paris").run()
         cls.ig = Builder([next(cls.exports.glob("instagram*"))], cls.tmp.name, "UTC").run()
 
     @classmethod
@@ -40,6 +41,21 @@ class ArchiveTest(unittest.TestCase):
             self.assertEqual((r["missing"], r["problems"]), ([], []))
             for p in viewer_data(r)["M"]:
                 self.assertTrue((Path(r["folder"]) / p).exists(), p)
+
+    def test_missing_part_is_reported(self):
+        parts = sorted(self.exports.glob("facebook*"))
+        self.assertEqual(len(parts), 3)
+        with tempfile.TemporaryDirectory() as t:
+            r = Builder(parts[:2], t, "UTC").run()
+            self.assertIn("ZIP part is probably missing", r["problems"][0])
+            with self.assertRaisesRegex(ExportError, "all parts"):
+                Builder(parts[1:], t, "UTC")
+
+    def test_chosen_files_are_grouped(self):
+        groups = grouped(self.exports.glob("*.zip"))
+        self.assertEqual([len(g["paths"]) for g in groups], [3, 1])
+        with self.assertRaisesRegex(ExportError, "one archive at a time"):
+            Source(self.exports.glob("*.zip"))
 
     def test_counts(self):
         self.assertEqual((self.fb["posts"], self.fb["stories"], self.fb["comments"]), (74, 46, 40))

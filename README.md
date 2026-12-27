@@ -10,28 +10,94 @@ Everything runs on your own computer. No account, no upload, no AI.
 
 *All pictures and people in these screenshots are invented by the demo script.*
 
-## Quick start
+## How it works, in short
+
+1. [Ask Meta for your data](#step-1-ask-meta-for-your-data) and wait for the message that it is ready.
+2. [Download every ZIP file](#step-2-download-every-zip-file) to your Downloads folder.
+3. [Start the app](#step-3-start-the-app), select all ZIP files and press **Build archive**. The app does the rest.
+4. [Open your archive](#step-4-open-your-archive) in the browser.
+
+## Step 1: Ask Meta for your data
+
+1. Open the [export page in Accounts Center](https://accountscenter.meta.com/info_and_permissions/dl_your_info) and sign in. The way there by hand: **Settings**, **Accounts Center**, **Your information and permissions**, **Export your information**.
+2. Press **Create export** and pick **one** profile: Facebook or Instagram. Want both? Make two exports.
+3. Choose **Export to device**.
+4. Change these settings before you start:
+
+   | Setting | Choose | Why |
+   | --- | --- | --- |
+   | Information | Everything available | The archive can only show what you ask for |
+   | Date range | **All time** | The preset range is often shorter |
+   | Format | **JSON** | The app cannot read the HTML format |
+   | Media quality | **High** | Lower settings shrink your photos |
+
+5. Press **Start export**. Meta sends a notification or email when it is ready. This can take from minutes to several days.
+
+Menu names change from time to time and depend on your language.
+
+## Step 2: Download every ZIP file
+
+Large exports come in **several ZIP files**. That is normal. Each file holds a different part of your photos and videos, and usually only one of them holds the posts and messages.
+
+1. Go back to the same export page and open the finished export.
+2. Download **every part** in the list. Meta removes the files after a few days.
+3. Leave them all in your **Downloads** folder.
+
+It then looks like this. The first part of the name is the same, only the ending differs:
+
+```
+Downloads/
+  facebook-yourname-01.10.2025-Ab12Cd34.zip
+  facebook-yourname-01.10.2025-Ef56Gh78.zip
+  facebook-yourname-01.10.2025-Jk90Lm12.zip
+  instagram-yourname-2025-10-01-Np34Qr56.zip
+```
+
+- Do **not** unpack, merge or rename the files. The app joins the parts for you.
+- Safari unpacks downloads by itself. Turn this off first: **Settings**, **General**, **Open "safe" files after downloading**.
+- Compare the number of files with the list on Meta's page. One missing part means missing photos.
+
+## Step 3: Start the app
 
 1. Install [Python 3.10 or newer](https://www.python.org/downloads/).
 2. [Download this project](https://github.com/Ihnatov-yuri/Local-Meta-export/archive/refs/heads/main.zip) and unpack it.
 3. Start it:
-   - **macOS:** double-click `start.command`. If macOS blocks it, right-click the file and choose Open.
+   - **macOS:** double-click `start.command`. If macOS blocks it, open **System Settings**, **Privacy & Security** and press **Open Anyway**.
    - **Windows:** double-click `start.bat`.
-   - **Linux:** run `./start.command`.
-4. A page opens in your browser. Choose your export and press **Build archive**.
+   - **Linux:** run `./start.command` in a terminal.
+4. A page opens in your browser. Exports in your Downloads folder and on the Desktop are listed already. All parts of one export appear as **one entry** with the file names below it.
+
+   Your files are not listed, or are somewhere else? Press **Choose ZIP files** and select **all parts at once**: click the first file, then hold Shift (or Command on macOS, Ctrl on Windows) and click the others.
+
+![Start page that shows a Facebook export made of 3 ZIP files and an Instagram export](docs/start.png)
+
+5. Check that every part is there, then press **Build archive**.
+6. Keep the window open until it says **Archive ready**. Large exports take several minutes.
 
 The first start downloads one library (Pillow). After that the app works without internet.
 
-![Start page that lists the exports found in the Downloads folder](docs/start.png)
+**Added a file later?** Reload the page, or select all parts again.
 
-## Get your export from Meta
+**No file window?** Choose **Another place** and paste the full path of every ZIP part, one per line. An unpacked export folder works too.
 
-1. Open [Accounts Center](https://accountscenter.meta.com/info_and_permissions/dl_your_info), then **Export your information** and **Create export**.
-2. Choose Facebook or Instagram, then **Export to device**.
-3. Set **Format: JSON**, **Date range: All time** and **Media quality: High**. The default HTML format does not work here.
-4. When Meta tells you the files are ready, download **all parts** to your Downloads folder. Do not unpack or rename them. The download links expire after a few days.
+**Under Options** you can set the target folder and the time zone, and turn on text recognition for stories.
 
-Request Facebook and Instagram separately. Each one gets its own archive.
+## Step 4: Open your archive
+
+Press **Open archive**. The new folder, `Facebook Archive` or `Instagram Archive`, sits next to your ZIP files. Later, open `START HERE.html` inside it. Always move the folder as a whole.
+
+Do the same again for the second export if you have both.
+
+### If something goes wrong
+
+| Message or problem | What to do |
+| --- | --- |
+| The export is not in the list | Press **Choose ZIP files** and select all parts |
+| "This export is in HTML format" | Request a new export and choose **JSON** |
+| "The chosen ZIP may be only one part" | Choose all parts of the export together |
+| "A ZIP part is probably missing" | Download the missing part, then build again |
+| "Not enough free space" | Free up about 1.2 times the size of the export, or choose another folder under **Options** |
+| Pictures are missing in the viewer | Open `START HERE.html` from inside its folder, not from a preview or a copy |
 
 ## What you get
 
@@ -68,7 +134,7 @@ Instagram archives get their own colours:
 - Fixes wrong file endings. Meta often labels ordinary JPEG files as `.heic`, `.webp` or `.avif`.
 - Moves message requests and empty "you are now friends" notices out of the main chat list.
 - Shows a picture once when it was both a story and a post. No file is deleted.
-- Checks at the end that every file from the export arrived.
+- Checks that every file arrived, and warns when a ZIP part seems to be missing.
 
 ## Privacy
 
@@ -90,10 +156,10 @@ The app finds them by itself once they are installed.
 
 ```sh
 python -m pip install -r requirements.txt
-python -m local_meta_export facebook-*.zip --out ~/Archives --tz Europe/Paris --ocr eng+fra
+python -m local_meta_export ~/Downloads/facebook-yourname-*.zip --out ~/Archives --tz Europe/Paris --ocr eng+fra
 ```
 
-Run it without arguments to open the app page. `--help` lists all options.
+Pass all parts of one export at once. Run it without arguments to open the app page. `--help` lists all options.
 
 ## Limits
 
