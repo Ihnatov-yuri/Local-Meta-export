@@ -194,7 +194,7 @@ python -m pip install pyinstaller tzdata
 pyinstaller packaging/app.spec    # standalone app in dist
 ```
 
-`facebook.py` and `instagram.py` read the exports into the shared shape in `model.py`. `build.py` writes the archive, and `viewer.html` displays it. Pushing a tag such as `v0.2.0` makes GitHub build, test and publish the apps.
+`facebook.py` and `instagram.py` read the exports into the shared shape in `model.py`. `build.py` writes the archive, and `viewer.html` displays it. Publishing a release with a new tag such as `v0.2.0` makes GitHub build, test and publish the apps.
 
 ## License
 

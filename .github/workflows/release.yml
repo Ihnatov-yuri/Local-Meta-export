@@ -9,13 +9,17 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, file: Local-Meta-export-macOS-Apple-Silicon.zip }
+          - { os: macos-15, file: Local-Meta-export-macOS-Apple-Silicon.zip }
           - { os: macos-15-intel, file: Local-Meta-export-macOS-Intel.zip }
           - { os: windows-latest, file: Local-Meta-export-Windows.exe }
           - { os: ubuntu-22.04, file: Local-Meta-export-Linux.tar.gz }
@@ -73,4 +77,6 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           (cd files && sha256sum * > SHA256SUMS.txt)
-          gh release create "$TAG" files/* --verify-tag --title "Local Meta export $TAG" --notes-file packaging/release-notes.md
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "Local Meta export $TAG"
+          gh release upload "$TAG" files/* --clobber
+          gh release edit "$TAG" --notes-file packaging/release-notes.md
