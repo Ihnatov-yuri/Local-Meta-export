@@ -14,7 +14,7 @@ ROOT = Path(__file__).parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "demo")]
 
 import make_demo  # noqa: E402
-from local_meta_export import media, picker  # noqa: E402
+from local_meta_export import contacts, media, picker  # noqa: E402
 from local_meta_export.build import Builder, clean  # noqa: E402
 from local_meta_export.server import grouped  # noqa: E402
 from local_meta_export.source import ExportError, Source, fix_text  # noqa: E402
@@ -93,7 +93,28 @@ class ArchiveTest(unittest.TestCase):
         self.assertTrue(tagged.endswith(data[cut:]))
 
 
+    def test_contacts(self):
+        people = {p["n"]: p for p in viewer_data(self.fb)["people"]}
+        self.assertEqual(people["Mira Stone"]["p"][0][0], "+44 7700 900123")
+        self.assertEqual(people["Jonas Reed"]["e"][0][0], "jonas.reed@example.org")
+        self.assertIn("nia.brook.example", people["Nia Brook"]["l"][0][0])
+        self.assertNotIn("Lucky Winner Desk", people)
+        card = (Path(self.fb["folder"]) / "Contacts/Contacts with phone or email.vcf").read_bytes()
+        self.assertIn(b"TEL:+447700900123\r\nURL" if b"URL:" in card else b"TEL:+447700900123\r\nNOTE", card)
+        ig = {p["n"]: p for p in viewer_data(self.ig)["people"]}
+        self.assertEqual(ig["friend_3"]["u"], "https://www.instagram.com/friend_3")
+
+
 class SafetyTest(unittest.TestCase):
+    def test_phone_numbers(self):
+        for text, wanted in {
+            "call +44 7700 900123!": ["+44 7700 900123"], "(020) 7946-0958": ["(020) 7946-0958"], "0044 7700 900123": ["0044 7700 900123"],
+            "between 12.05.2019 and 14.06.2019": [], "card 4111 1111 1111 1111": [], "GB29 NWBK 6016 1331 9268 19": [],
+            "NL91 1234 0417 1643 0012 34": [], "at 50.45010 30.52340": [], "https://example.org/id/4477009001234": [], "order 123": [],
+            "0000000000": [], "Recipient code: 3123456789": [], "MTCN: 123-456-7890": [], "(555) 010-4477": ["(555) 010-4477"],
+        }.items():
+            self.assertEqual(contacts.phones(text), wanted, text)
+
     def test_file_window_script(self):
         """Compile the system script without opening a window."""
         if sys.platform == "darwin":

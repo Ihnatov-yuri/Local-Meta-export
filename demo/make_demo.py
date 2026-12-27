@@ -33,6 +33,11 @@ CHAT = ["Are you coming on Saturday?", "Yes, I will bring the stove.", "Perfect.
         "Late, but the view made up for it", "Can you send me the route?", "Here it is: https://example.org/route", "Thanks!", "See you there"]
 
 
+# Phone numbers from the ranges reserved for fiction
+DETAILS = {0: "My new number is +44 7700 900123, call me any time", 1: "Write to jonas.reed@example.org please",
+           2: "Here: 020 7946 0958 or tilda@example.com", 4: "This is me: https://www.instagram.com/nia.brook.example/"}
+
+
 def stamp(y, m, d, h=12, mi=0):
     return int(datetime(y, m, d, h, mi, tzinfo=timezone.utc).timestamp())
 
@@ -126,6 +131,8 @@ def chats(out, root, shift=0):
                         out.file(uri, jpeg(picture(t, (900, 675))))
                         m["photos"] = [{"uri": uri, "creation_timestamp": t}]
                     messages.append(m)
+        if n in DETAILS:
+            messages.append({"sender_name": friend, "timestamp_ms": stamp(2025, 12, 27, 10 + n) * 1000, "content": DETAILS[n]})
         messages.sort(key=lambda m: -m["timestamp_ms"])
         out.json(f"{root}/messages/inbox/chat{n}_{100 + n}/message_1.json",
                  {"participants": [{"name": friend}, {"name": OWNER}], "messages": messages, "title": friend})
@@ -213,7 +220,7 @@ def instagram(path):
     out.json(f"{a}/media/stories.json", {"ig_stories": stories})
     out.json(f"{a}/media/profile_photos.json", {"ig_profile_picture": [{"uri": "media/profile/me.jpg", "creation_timestamp": stamp(2024, 1, 1)}]})
     out.json(f"{a}/comments/post_comments_1.json", [{"string_map_data": {"Comment": {"value": "Great light"}, "Media Owner": {"value": "mira.stone"}, "Time": {"timestamp": stamp(2023, 1 + n, 5)}}} for n in range(10)])
-    out.json("connections/followers_and_following/followers_1.json", [{"title": "", "string_list_data": [{"value": f"friend_{n}", "timestamp": stamp(2017 + n % 9, 5, 5)}]} for n in range(60)])
+    out.json("connections/followers_and_following/followers_1.json", [{"title": "", "string_list_data": [{"href": f"https://www.instagram.com/friend_{n}", "value": f"friend_{n}", "timestamp": stamp(2017 + n % 9, 5, 5)}]} for n in range(60)])
     out.json("logged_information/link_history/link_history.json", [{"timestamp": stamp(2025, 9, 3), "label_values": [{"label": "Website link", "value": "https://example.org/tents"}]}])
     chats(out, a, 9)
     out.z.close()

@@ -2,7 +2,7 @@
 
 **Turn your Facebook or Instagram data export into a private, searchable archive that opens in any browser.**
 
-Meta lets you download everything you ever posted, but the result is a pile of ZIP files with numbered folders, broken letters and pictures without dates. This app sorts it into clean folders and builds an offline viewer with your timeline, stories, photos, messages and statistics.
+Meta lets you download everything you ever posted, but the result is a pile of ZIP files with numbered folders, broken letters and pictures without dates. This app sorts it into clean folders and builds an offline viewer with your timeline, stories, photos, messages, contacts and statistics.
 
 Everything runs on your own computer. No account, no upload, no AI.
 
@@ -129,6 +129,7 @@ Do the same again for the second export if you have both.
 | `START HERE.html` | The offline viewer |
 | `Photos`, `Videos`, `Stories` | Sorted by year, with the date in every file name |
 | `Messages` | One folder per chat, with a text file and all media |
+| `Contacts` | A spreadsheet of all people, and an address book file with the phone numbers and emails found in your chats |
 | `Texts` | Posts and comments per year, story texts, friends or followers |
 | `Raw data (private)` | The original JSON files and a list that maps every file to its source |
 
@@ -137,6 +138,7 @@ Do the same again for the second export if you have both.
 - Timeline of posts, stories and photos, with an activity chart to jump through the years
 - Stories with highlights and a full-screen player
 - All chats, with search inside every conversation
+- [Contacts](#contacts) with phone numbers, emails and profile links
 - Photo and video grids, comments and "On this day"
 - Insights: activity per year, your daily rhythm, reply speed, active chats and more
 - Stored data: ads, logins, devices, searches and other records Meta kept about you
@@ -149,6 +151,21 @@ Do the same again for the second export if you have both.
 Instagram archives get their own colours:
 
 ![Instagram archive](docs/instagram.png)
+
+### Contacts
+
+![Contacts with phone numbers, emails and links](docs/contacts.png)
+
+| | Facebook | Instagram |
+| --- | --- | --- |
+| People | Friends, followed profiles and everyone you chatted with | Followers, followed accounts and everyone you chatted with |
+| Profile link | Not part of the export. The app offers a name search on Facebook | Exact link for followers and followed accounts |
+| Phone numbers, emails | Found in chat messages | Found in chat messages |
+
+- `Contacts.csv` opens in Excel, Numbers or Google Sheets.
+- `Contacts with phone or email.vcf` can be imported into Apple, Google or Outlook contacts. It holds only what people wrote **themselves**. Look through it first: someone may have sent you a number that belongs to another person.
+- A number counts only when it starts with `+`, `0` or an area code in brackets. This keeps card numbers, tax numbers and booking codes out, and it misses numbers written in other ways.
+- Facebook and Instagram contacts stay in separate lists, because the exports share no common ID.
 
 **Repairs on the way**
 
@@ -164,6 +181,7 @@ Instagram archives get their own colours:
 - The app only listens on `127.0.0.1` and accepts requests from its own page.
 - The app and the viewer never send your data anywhere. The viewer blocks background connections. Links inside your posts open only when you click them.
 - Your export is only read, never changed.
+- Contacts are read from your own export only. The app looks nobody up online.
 - **The finished archive is not encrypted.** It holds private messages, login records and other people's data. Think before you share or sync the folder.
 
 ## Optional extras

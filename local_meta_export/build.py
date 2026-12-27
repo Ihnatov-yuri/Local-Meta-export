@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import facebook, instagram, insights, media, stored
+from . import contacts, facebook, instagram, insights, media, stored
 from .source import ExportError, Source
 
 HERE = Path(__file__).parent
@@ -79,6 +79,7 @@ class Builder:
         if self.ocr:
             self._read_stories()
         self.say("Writing texts")
+        self.people = contacts.collect(self.a)
         self._texts()
         self.say("Building the viewer")
         self._viewer()
@@ -217,12 +218,13 @@ class Builder:
     def _write(self, rel, text):
         target = self.out / rel
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8")
+        target.write_text(text, encoding="utf-8", newline="")
 
     def _csv(self, rel, head, rows):
         target = self.out / rel
         target.parent.mkdir(parents=True, exist_ok=True)
-        safe = lambda v: "'" + v if isinstance(v, str) and v[:1] in "=+@-" and v[1:] else v
+        # Spreadsheets run cells that start like a formula. A phone number is harmless.
+        safe = lambda v: "'" + v if isinstance(v, str) and v[:1] in "=+@-" and v[1:] and not re.fullmatch(r"\+[\d ().;+-]+", v) else v
         with open(target, "w", newline="", encoding="utf-8-sig") as f:
             w = csv.writer(f)
             w.writerow(head)
@@ -252,6 +254,17 @@ class Builder:
         if self.a.connections:
             self._csv("Texts/" + ("Friends.csv" if self.kind == "facebook" else "Followers.csv"), ["Name", "Since"],
                       [[n, stamp(t)] for n, t in sorted(self.a.connections, key=lambda c: c[1])])
+        if self.people:
+            theirs = lambda rows, own: "; ".join(x[0] for x in rows if x[2] == own)
+            self._csv("Contacts/Contacts.csv",
+                      ["Name", "Relation", "Since", "Messages", "Last message", "Profile", "Phones they wrote", "Emails they wrote",
+                       "Profile links they wrote", "Phones and emails you wrote in this chat"],
+                      [[p["name"], ", ".join(p["relation"]), stamp(p["since"]) if p["since"] else "", p["count"] or "",
+                        stamp(p["last"]) if p["last"] else "", p["url"], theirs(p["phones"], False), theirs(p["emails"], False),
+                        theirs(p["links"], False), theirs(p["phones"] + p["emails"], True)] for p in self.people])
+            cards = contacts.vcard(self.people, lambda t: f"{self.dt(t):%Y-%m-%d}")
+            if cards:
+                self._write("Contacts/Contacts with phone or email.vcf", cards)
         for t in self.a.threads:
             out = []
             for m in t.messages:
@@ -321,12 +334,24 @@ class Builder:
             "posts": posts, "stories": stories, "media": items, "comments": comments, "threads": threads,
             "hl": [[n, k] for n, us in a.highlights if (k := [at[u] for u in us if u in at])],
             "notes": [[t, x, self.wall(w)] for t, x, w in a.notes], "M": self.shown,
+            "people": [self._person(p) for p in self.people],
             "nt": [i for i in range(len(self.shown)) if i not in self.looks], "dup": self._lookalikes([*stories, *items]),
             "ins": insights.compute(a, self.dt),
         }
         self._js("app/data.js", "window.D=", data)
         self._js("app/stored.js", "STORED(", stored.tables(self.source, self.dt), ")")
         shutil.copyfile(HERE / "viewer.html", self.out / "START HERE.html")
+
+    def _person(self, p):
+        r = {"n": p["name"]}
+        found = lambda rows: [[v, self.wall(t), int(own)] for v, t, own in rows]
+        for k, v in (("r", p["relation"]), ("s", self.wall(p["since"])), ("u", p["url"]), ("c", p["count"]), ("z", self.wall(p["last"])),
+                     ("p", found(p["phones"])), ("e", found(p["emails"])), ("l", found(p["links"]))):
+            if v:
+                r[k] = v
+        if p["thread"] is not None:
+            r["h"] = p["thread"]
+        return r
 
     def _thread(self, n, t):
         people, rows = [self.a.owner], []

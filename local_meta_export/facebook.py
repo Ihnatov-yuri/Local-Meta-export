@@ -85,6 +85,9 @@ def read(source):
     for _, data in source.find(r"friends/(your_)?friends\.json$"):
         a.connections += [(f.get("name", ""), f["timestamp"]) for f in rows_of(data, "friends") if f.get("timestamp")]
 
+    for _, data in source.find(r"followers/who_you[^/]*followed\.json$"):
+        a.following += [(f.get("name", ""), f["timestamp"]) for f in rows_of(data, "following") if f.get("timestamp")]
+
     _highlights(source, a)
     return a
 

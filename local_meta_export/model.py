@@ -62,6 +62,8 @@ class Archive:
     notes: list = field(default_factory=list)
     threads: list = field(default_factory=list)
     connections: list = field(default_factory=list)  # (name, t)
+    following: list = field(default_factory=list)    # (name, t)
+    profile_urls: dict = field(default_factory=dict) # name -> address, only when the export has it
 
 
 def media_from(item, fallback_t=0):

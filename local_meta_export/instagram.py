@@ -61,8 +61,17 @@ def read(source):
     for _, data in source.find(r"followers_and_following/followers[^/]*\.json$"):
         for f in rows_of(data, "relationships_followers"):
             for x in f.get("string_list_data") or []:
+                name = x.get("value") or f.get("title") or ""
                 if x.get("timestamp"):
-                    a.connections.append((x.get("value") or f.get("title") or "", x["timestamp"]))
+                    a.connections.append((name, x["timestamp"]))
+                    a.profile_urls[name] = x.get("href") or ""
+    for _, data in source.find(r"followers_and_following/following[^/]*\.json$"):
+        for f in rows_of(data, "relationships_following"):
+            for x in f.get("string_list_data") or []:
+                name = f.get("title") or x.get("value") or ""
+                if x.get("timestamp"):
+                    a.following.append((name, x["timestamp"]))
+                    a.profile_urls.setdefault(name, x.get("href") or "")
 
     for _, data in source.find(r"personal_information/personal_information\.json$"):
         for u in rows_of(data, "profile_user"):
