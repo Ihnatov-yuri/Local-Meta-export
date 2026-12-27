@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "local-meta-export"
-version = "0.3.0"
+version = "0.4.0"
 description = "Turn Facebook and Instagram data exports into a private, searchable offline archive."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -18,4 +18,4 @@ local-meta-export = "local_meta_export.__main__:main"
 packages = ["local_meta_export"]
 
 [tool.setuptools.package-data]
-local_meta_export = ["*.html"]
+local_meta_export = ["*.html", "land.js"]

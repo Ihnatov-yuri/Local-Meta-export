@@ -24,6 +24,7 @@ class Post:
     media: list = field(default_factory=list)
     title: str = ""
     place: str = ""
+    gps: tuple = ()
     links: list = field(default_factory=list)
     people: list = field(default_factory=list)
     events: list = field(default_factory=list)

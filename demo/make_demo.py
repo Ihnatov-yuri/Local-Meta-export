@@ -21,6 +21,8 @@ from PIL import Image, ImageDraw
 OWNER = "Robin Vale"
 FRIENDS = ["Mira Stone", "Jonas Reed", "Tilda Fern", "Oskar Lund", "Nia Brook", "Pavel Moor", "Zoë Hart", "Émile Côte"]
 PLACES = ["Heron Lake", "Pine Ridge", "Old Harbour", "Cloud Pass", "Amber Dunes", "Fox Valley"]
+# Invented places, put on open land around the world
+SPOTS = dict(zip(PLACES, [(61.2, 15.1), (46.4, 9.7), (40.9, -7.6), (28.6, 84.2), (25.1, 1.8), (45.2, -111.5)]))
 SKIES = [((250, 196, 140), (236, 120, 110)), ((150, 200, 235), (225, 238, 245)), ((52, 58, 110), (240, 150, 120)),
          ((120, 190, 190), (245, 235, 200)), ((210, 190, 230), (250, 215, 200)), ((30, 50, 80), (90, 140, 170))]
 HILLS = [(38, 70, 66), (74, 50, 84), (44, 62, 92), (92, 62, 48), (34, 78, 96)]
@@ -161,7 +163,8 @@ def facebook(path):
             album.append(item)
         att = [{"data": media}] if media else []
         if r.random() < 0.5:
-            att.append({"data": [{"place": {"name": place}}]})
+            lat, lon = SPOTS[place]
+            att.append({"data": [{"place": {"name": place, "coordinate": {"latitude": lat + r.uniform(-1, 1), "longitude": lon + r.uniform(-1, 1)}}}]})
         if r.random() < 0.12:
             att.append({"data": [{"external_context": {"name": "Trail guide", "url": "https://example.org/trails"}}]})
         posts.append({"timestamp": t, "attachments": att, "data": data, "title": f"{OWNER} shared a memory.", "tags": [{"name": r.choice(FRIENDS)}] if r.random() < 0.2 else []})
@@ -209,11 +212,12 @@ def instagram(path):
     for n in range(48):
         t = stamp(2017 + n * 9 // 48, r.randint(1, 12), r.randint(1, 28), r.randint(7, 21))
         items = []
+        lat, lon = (10.5, -20.25) if n == 0 else [x + r.uniform(-3, 3) for x in r.choice(list(SPOTS.values()))]
         for k in range(r.choice([1, 1, 1, 3])):
             uri = f"media/posts/{n}_{k}.jpg"
             out.file(uri, jpeg(picture(f"ig{n}-{k}", (1080, 1080))))
             items.append({"uri": uri, "creation_timestamp": t, "title": r.choice(POSTS).format(p=r.choice(PLACES)) if k == 0 else "",
-                          "media_metadata": {"photo_metadata": {"exif_data": [{"latitude": 10.5, "longitude": -20.25}]}}})
+                          "media_metadata": {"photo_metadata": {"exif_data": [{"latitude": lat, "longitude": lon}]}}})
         posts.append({"media": items, "like_count": r.randint(8, 140), **({"title": items[0]["title"], "creation_timestamp": t} if len(items) > 1 else {})})
     for n in range(60):
         t = stamp(2020 + n // 10, 4 + n // 10, 2 + n * 3 % 24, 9 + n % 11)

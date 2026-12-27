@@ -2,7 +2,7 @@
 
 **Turn your Facebook or Instagram data export into a private, searchable archive that opens in any browser.**
 
-Meta lets you download everything you ever posted, but the result is a pile of ZIP files with numbered folders, broken letters and pictures without dates. This app sorts it into clean folders and builds an offline viewer with your timeline, stories, photos, messages, contacts and statistics.
+Meta lets you download everything you ever posted, but the result is a pile of ZIP files with numbered folders, broken letters and pictures without dates. This app sorts it into clean folders and builds an offline viewer with your timeline, stories, photos, messages, contacts, a photo map and statistics.
 
 Everything runs on your own computer. No account, no upload, no AI.
 
@@ -129,7 +129,8 @@ Do the same again for the second export if you have both.
 | `START HERE.html` | The offline viewer |
 | `Photos`, `Videos`, `Stories` | Sorted by year, with the date in every file name |
 | `Messages` | One folder per chat, with a text file and all media |
-| `Contacts` | A spreadsheet of all people, and an address book file with the phone numbers and emails found in your chats |
+| `Contacts` | Spreadsheets of all people and of those to keep in touch with, and an address book file with the phone numbers and emails found in your chats |
+| `Best photos` | Copies of your most liked pictures, without look-alikes. Instagram only, because Facebook does not export the likes you received |
 | `Texts` | Posts and comments per year, story texts, friends or followers |
 | `Raw data (private)` | The original JSON files and a list that maps every file to its source |
 
@@ -138,6 +139,7 @@ Do the same again for the second export if you have both.
 - Timeline of posts, stories and photos, with an activity chart to jump through the years
 - Stories with highlights and a full-screen player
 - All chats, with search inside every conversation
+- [Map](#map) of your photos and stories, without any map service
 - [Contacts](#contacts) with phone numbers, emails and profile links
 - Photo and video grids, comments and "On this day"
 - Insights: activity per year, your daily rhythm, reply speed, active chats and more
@@ -151,6 +153,22 @@ Do the same again for the second export if you have both.
 Instagram archives get their own colours:
 
 ![Instagram archive](docs/instagram.png)
+
+### Keep in touch
+
+**Look at this before you delete an account.** The page lists the people you really talked with, strongest first, and shows who never gave you a phone number or email. Tick them off once you have asked.
+
+![Keep in touch page with people who have no phone number or email](docs/keep.png)
+
+- Strength is the number of months in which **both** of you wrote. People need at least two.
+- `Contacts/Keep in touch.csv` holds the same list. The ticks are stored in your browser only.
+
+### Map
+
+![Map with photo stacks around the world](docs/map.png)
+
+- Shows photos and stories with a GPS position or a tagged place. Filter by year or search for a place.
+- The coastline is part of your archive. No map service learns where you have been. That is also why there are no streets or place names on it.
 
 ### Contacts
 
@@ -224,7 +242,7 @@ python -m pip install pyinstaller tzdata
 pyinstaller packaging/app.spec    # standalone app in dist
 ```
 
-`facebook.py` and `instagram.py` read the exports into the shared shape in `model.py`. `build.py` writes the archive, and `viewer.html` displays it. Publishing a release with a new tag such as `v0.2.0` makes GitHub build, test and publish the apps.
+`facebook.py` and `instagram.py` read the exports into the shared shape in `model.py`. `build.py` writes the archive, and `viewer.html` displays it. `THIRD_PARTY.md` lists the source of the map outline. Publishing a release with a new tag such as `v0.2.0` makes GitHub build, test and publish the apps.
 
 ## License
 

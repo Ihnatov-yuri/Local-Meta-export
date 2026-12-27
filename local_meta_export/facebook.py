@@ -143,6 +143,9 @@ def _post(p):
         place = (d.get("place") or {}).get("name")
         if place and place not in post.place:
             post.place = f"{post.place}, {place}" if post.place else place
+        spot = (d.get("place") or {}).get("coordinate") or {}
+        if spot.get("latitude") and spot.get("longitude") and not post.gps:
+            post.gps = (float(spot["latitude"]), float(spot["longitude"]))
         link = d.get("external_context")
         if link and (link.get("url") or link.get("name")):
             post.links.append([link.get("name") or "", link.get("url") or ""])

@@ -69,6 +69,22 @@ class ArchiveTest(unittest.TestCase):
         kinds = {t["n"]: t["g"] for t in d["threads"]}
         self.assertEqual((kinds["Zoë Hart"], kinds["Lake crew"], kinds["Lucky Winner Desk"]), (0, 1, 2))
 
+    def test_map_and_best_photos(self):
+        fb, ig = viewer_data(self.fb), viewer_data(self.ig)
+        self.assertGreater(len(fb["geo"]), 20)
+        self.assertIn([10.5, -20.25], [g[:2] for g in ig["geo"]])
+        self.assertTrue((Path(self.ig["folder"]) / "app/land.js").exists())
+        self.assertEqual(len(list((Path(self.ig["folder"]) / "Best photos").iterdir())), len(ig["best"]))
+        self.assertGreaterEqual(len(ig["best"]), 5)
+        self.assertFalse((Path(self.fb["folder"]) / "Best photos").exists())
+
+    def test_keep_in_touch(self):
+        rows = (Path(self.fb["folder"]) / "Contacts/Keep in touch.csv").read_text("utf-8-sig").splitlines()
+        self.assertGreater(len(rows), 4)
+        self.assertTrue(any("NONE" in r for r in rows))
+        months = [int(r.split(",")[2]) for r in rows[1:]]
+        self.assertEqual(months, sorted(months, reverse=True))
+
     def test_highlight_text(self):
         d = viewer_data(self.fb)
         self.assertEqual(len(d["hl"]), 4)

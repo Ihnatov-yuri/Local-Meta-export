@@ -5,6 +5,7 @@ import json
 import os
 import re
 import shutil
+import statistics
 import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -76,6 +77,7 @@ class Builder:
         self._copy()
         self._raw()
         self._thumbs()
+        self._best()
         if self.ocr:
             self._read_stories()
         self.say("Writing texts")
@@ -200,6 +202,29 @@ class Builder:
                 if i % 50 == 0:
                     self.say("Making thumbnails", i, len(self.shown))
 
+    def _best(self):
+        """Copy the most liked pictures. Likes are compared within a year, since the audience changes."""
+        years, self.best, days = {}, [], {}
+        for p in self.a.posts:
+            if p.likes is not None:
+                years.setdefault(self.dt(p.t).year, []).append(p.likes)
+        middle = {y: statistics.median(v) or 1 for y, v in years.items() if len(v) >= 3}
+        ranked = sorted((p for p in self.a.posts if p.likes and self.dt(p.t).year in middle),
+                        key=lambda p: -p.likes / middle[self.dt(p.t).year])
+        for p in ranked:
+            i = next((i for u in p.media if (i := self.index.get(self.dest.get(u, ""))) in self.looks and self.shown[i].endswith((".jpg", ".png"))), None)
+            day = f"{self.dt(p.t):%Y-%m-%d}"
+            if i is None or days.get(day, 0) >= 2 or any(media.alike(self.looks[i], self.looks[j]) for j in self.best):
+                continue
+            days[day] = days.get(day, 0) + 1
+            self.best.append(i)
+            if len(self.best) >= min(100, max(10, len(ranked) // 5)):
+                break
+        folder = self.out / "Best photos"
+        for i in self.best:
+            folder.mkdir(exist_ok=True)
+            shutil.copy2(self.out / self.shown[i], folder / Path(self.shown[i]).name)
+
     def _read_stories(self):
         tesseract = media.tool("tesseract")
         if not tesseract:
@@ -262,6 +287,10 @@ class Builder:
                       [[p["name"], p["real"], ", ".join(p["relation"]), stamp(p["since"]) if p["since"] else "", p["count"] or "",
                         stamp(p["last"]) if p["last"] else "", p["url"], ("worked out from your reactions" if p["derived"] else "export") if p["url"] else "", theirs(p["phones"], False), theirs(p["emails"], False),
                         theirs(p["links"], False), theirs(p["phones"] + p["emails"], True)] for p in self.people])
+            keep = contacts.keep_in_touch(self.people)
+            if keep:
+                self._csv("Contacts/Keep in touch.csv", ["Name", "Real name", "Months you both wrote", "Messages", "Last message", "Phone or email", "Profile"],
+                          [[p["name"], p["real"], p["months"], p["count"], stamp(p["last"]), theirs(p["phones"] + p["emails"], False) or "NONE", p["url"]] for p in keep])
             cards = contacts.vcard(self.people, lambda t: f"{self.dt(t):%Y-%m-%d}")
             if cards:
                 self._write("Contacts/Contacts with phone or email.vcf", cards)
@@ -334,18 +363,41 @@ class Builder:
             "posts": posts, "stories": stories, "media": items, "comments": comments, "threads": threads,
             "hl": [[n, k] for n, us in a.highlights if (k := [at[u] for u in us if u in at])],
             "notes": [[t, x, self.wall(w)] for t, x, w in a.notes], "M": self.shown,
-            "people": [self._person(p) for p in self.people],
+            "geo": self._places(), "best": self.best, "people": [self._person(p) for p in self.people],
             "nt": [i for i in range(len(self.shown)) if i not in self.looks], "dup": self._lookalikes([*stories, *items]),
             "ins": insights.compute(a, self.dt),
         }
         self._js("app/data.js", "window.D=", data)
         self._js("app/stored.js", "STORED(", stored.tables(self.source, self.dt), ")")
+        if data["geo"]:
+            shutil.copyfile(HERE / "land.js", self.out / "app/land.js")
         shutil.copyfile(HERE / "viewer.html", self.out / "START HERE.html")
+
+    def _places(self):
+        """[latitude, longitude, picture, time, place name] for everything that can go on the map."""
+        rows, used = [], set()
+
+        def add(uri, gps, t, name=""):
+            i = self.index.get(self.dest.get(uri, ""))
+            if i is not None and i not in used and gps and abs(gps[0]) <= 85 and abs(gps[1]) <= 180:
+                used.add(i)
+                rows.append([round(gps[0], 5), round(gps[1], 5), i, self.wall(t), name])
+
+        names = {u: p.place for p in self.a.posts for u in p.media}
+        for m in self.a.media.values():
+            add(m.uri, m.gps, self._when(m), names.get(m.uri, ""))
+        for s in self.a.stories:
+            m = getattr(self.a, "story_media", {}).get(s.uri)
+            add(s.uri, m.gps if m else (), s.t)
+        for p in self.a.posts:
+            for u in p.media:
+                add(u, p.gps, p.t, p.place)
+        return sorted(rows, key=lambda r: r[3])
 
     def _person(self, p):
         r = {"n": p["name"]}
         found = lambda rows: [[v, self.wall(t), int(own)] for v, t, own in rows]
-        for k, v in (("a", p["real"]), ("g", int(p["derived"])), ("r", p["relation"]), ("s", self.wall(p["since"])), ("u", p["url"]), ("c", p["count"]), ("z", self.wall(p["last"])),
+        for k, v in (("a", p["real"]), ("g", int(p["derived"])), ("r", p["relation"]), ("s", self.wall(p["since"])), ("u", p["url"]), ("c", p["count"]), ("k", p["months"]), ("z", self.wall(p["last"])),
                      ("p", found(p["phones"])), ("e", found(p["emails"])), ("l", found(p["links"]))):
             if v:
                 r[k] = v

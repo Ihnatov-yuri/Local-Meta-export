@@ -6,7 +6,7 @@ from collections import Counter
 URL = re.compile(r"https?://\S+")
 EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}(?![\w-])", re.I)
 PROFILE = re.compile(r"https?://(?:www\.|m\.)?(?:facebook\.com|fb\.com|instagram\.com|linkedin\.com/in|t\.me|wa\.me)/[\w.%+-]+/?(?=[\s?#),]|$)", re.I)
-NOT_PROFILES = re.compile(r"\.com/(?:p|reel|reels|stories|events?|groups|photo|photo\.php|watch|share|sharer|sharer\.php|permalink\.php|story\.php|posts|hashtag|marketplace|messages|login\w*|l\.php|explore|tv|media|notes|pages|video\.php|videos|profile\.php|plugins|dialog)/?$", re.I)
+NOT_PROFILES = re.compile(r"\.com/(?:n|o\.php|p|reel|reels|stories|events?|groups|photo|photo\.php|watch|share|sharer|sharer\.php|permalink\.php|story\.php|posts|hashtag|marketplace|messages|login\w*|l\.php|explore|tv|media|notes|pages|video\.php|videos|profile\.php|plugins|dialog)/?$", re.I)
 # A run of digits, not glued to letters or to further groups of digits (bank accounts, cards, tracking codes).
 PHONE = re.compile(r"(?<![\w/=.,\-+])(?<!\d[ \t])(?:\+|00)?\(?\d[\d \t().\-]{6,18}\d(?![\w/=])(?![ \t.\-]{1,2}\d)")
 DATE = re.compile(r"\b\d{1,2}[./-]\d{1,2}[./-](?:19|20)?\d\d\b|\b(?:19|20)\d\d[./-]\d{1,2}[./-]\d{1,2}\b")
@@ -56,7 +56,7 @@ def collect(a):
     people = {}
 
     def person(name):
-        return people.setdefault(name, {"name": name, "since": 0, "real": "", "relation": [], "url": "", "derived": False, "count": 0, "last": 0,
+        return people.setdefault(name, {"name": name, "since": 0, "real": "", "relation": [], "url": "", "derived": False, "count": 0, "last": 0, "months": 0,
                                         "thread": None, "phones": {}, "emails": {}, "links": {}})
 
     relation = "Friend" if a.kind == "facebook" else "Follower"
@@ -93,6 +93,11 @@ def collect(a):
             if p["thread"] is None or last > p["last"]:
                 p["thread"], p["last"] = index, last
             p["count"] += len(thread.messages)
+            wrote = {True: set(), False: set()}
+            for m in thread.messages:
+                if m.get("sender_name") in (single, a.owner) and (m.get("content") or m.get("photos") or m.get("audio_files")):
+                    wrote[m["sender_name"] == a.owner].add(m.get("timestamp_ms", 0) // 2_629_800_000)
+            p["months"] += len(wrote[True] & wrote[False])
         for m in thread.messages:
             sender, t = m.get("sender_name") or "", m.get("timestamp_ms", 0) // 1000
             own = sender == a.owner
@@ -102,7 +107,7 @@ def collect(a):
             if not who or who in nobody or not (text or share):
                 continue
             numbers = phones(text) if sum(c.isdigit() for c in text) >= 9 else []
-            emails = EMAIL.findall(text) if "@" in text else []
+            emails = [e for e in EMAIL.findall(text) if not e.lower().endswith("facebookmail.com") and "@async.facebook" not in e.lower()] if "@" in text else []
             links = [u for u in PROFILE.findall(f"{text} {share}") if not NOT_PROFILES.search(u)] if "://" in text or share else []
             if numbers or emails or links:
                 p = person(who)
@@ -118,6 +123,16 @@ def collect(a):
             p[k] = list(p[k].values())
         out.append(p)
     return sorted(out, key=lambda p: p["name"].casefold())
+
+
+def keep_in_touch(people):
+    """People you really talked with, strongest first. Months in which both wrote say more than message counts."""
+    return sorted((p for p in people if p["months"] >= 2), key=lambda p: (-p["months"], -p["count"]))
+
+
+def reachable(p):
+    """Did this person write a phone number or email? One you wrote yourself may be your own."""
+    return any(not x[2] for x in p["phones"] + p["emails"])
 
 
 def vcard(people, date):

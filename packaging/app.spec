@@ -12,8 +12,8 @@ MAC = sys.platform == "darwin"
 a = Analysis(
     [str(ROOT / "local_meta_export/__main__.py")],
     pathex=[str(ROOT)],
-    datas=[(str(ROOT / "local_meta_export" / f), "local_meta_export") for f in ("ui.html", "viewer.html")]
-    + [(str(ROOT / "LICENSE"), ".")]
+    datas=[(str(ROOT / "local_meta_export" / f), "local_meta_export") for f in ("ui.html", "viewer.html", "land.js")]
+    + [(str(ROOT / "LICENSE"), "."), (str(ROOT / "THIRD_PARTY.md"), ".")]
     + collect_data_files("tzdata") + copy_metadata("pillow") + copy_metadata("tzdata"),
     hiddenimports=["tzdata", "local_meta_export.facebook", "local_meta_export.instagram"],
     excludes=["tkinter", "numpy"],
