@@ -10,6 +10,17 @@ Everything runs on your own computer. No account, no upload, no AI.
 
 *All pictures and people in these screenshots are invented by the demo script.*
 
+## Download the app
+
+| Your computer | Download |
+| --- | --- |
+| **macOS**, M1 or newer | [Local-Meta-export-macOS-Apple-Silicon.zip](https://github.com/Ihnatov-yuri/Local-Meta-export/releases/latest/download/Local-Meta-export-macOS-Apple-Silicon.zip) |
+| **macOS**, Intel | [Local-Meta-export-macOS-Intel.zip](https://github.com/Ihnatov-yuri/Local-Meta-export/releases/latest/download/Local-Meta-export-macOS-Intel.zip) |
+| **Windows** 10 or 11 | [Local-Meta-export-Windows.exe](https://github.com/Ihnatov-yuri/Local-Meta-export/releases/latest/download/Local-Meta-export-Windows.exe) |
+| **Linux**, x86-64 | [Local-Meta-export-Linux.tar.gz](https://github.com/Ihnatov-yuri/Local-Meta-export/releases/latest/download/Local-Meta-export-Linux.tar.gz) |
+
+No Python and no installation needed. All versions and checksums are on the [releases page](https://github.com/Ihnatov-yuri/Local-Meta-export/releases/latest). Not sure which Mac you have? Open the Apple menu and **About This Mac**: "Chip: Apple M..." means M1 or newer.
+
 ## How it works, in short
 
 1. [Ask Meta for your data](#step-1-ask-meta-for-your-data) and wait for the message that it is ready.
@@ -59,22 +70,22 @@ Downloads/
 
 ## Step 3: Start the app
 
-1. Install [Python 3.10 or newer](https://www.python.org/downloads/).
-2. [Download this project](https://github.com/Ihnatov-yuri/Local-Meta-export/archive/refs/heads/main.zip) and unpack it.
-3. Start it:
-   - **macOS:** double-click `start.command`. If macOS blocks it, open **System Settings**, **Privacy & Security** and press **Open Anyway**.
-   - **Windows:** double-click `start.bat`.
-   - **Linux:** run `./start.command` in a terminal.
-4. A page opens in your browser. Exports in your Downloads folder and on the Desktop are listed already. All parts of one export appear as **one entry** with the file names below it.
+1. [Download the app](#download-the-app) for your computer.
+2. Open it. The app has no paid developer certificate, so your system asks for confirmation the first time:
+   - **macOS:** unpack the ZIP, move **Local Meta export** to Applications and double-click it. When macOS blocks it, press **Done**, open **System Settings**, **Privacy & Security**, scroll down and press **Open Anyway**. Allow access to the Downloads folder when asked.
+   - **Windows:** double-click the file. When "Windows protected your PC" appears, press **More info** and **Run anyway**.
+   - **Linux:** unpack the file and run `./Local-Meta-export` in a terminal.
+3. The app has no window or Dock icon of its own. It works in a browser page, which opens after a few seconds.
+4. Exports in your Downloads folder and on the Desktop are listed already. All parts of one export appear as **one entry** with the file names below it.
 
    Your files are not listed, or are somewhere else? Press **Choose ZIP files** and select **all parts at once**: click the first file, then hold Shift (or Command on macOS, Ctrl on Windows) and click the others.
 
 ![Start page that shows a Facebook export made of 3 ZIP files and an Instagram export](docs/start.png)
 
 5. Check that every part is there, then press **Build archive**.
-6. Keep the window open until it says **Archive ready**. Large exports take several minutes.
+6. Keep the page open until it says **Archive ready**. Large exports take several minutes.
 
-The first start downloads one library (Pillow). After that the app works without internet.
+The app works without internet and ends by itself shortly after you close the page.
 
 **Added a file later?** Reload the page, or select all parts again.
 
@@ -92,6 +103,7 @@ Do the same again for the second export if you have both.
 
 | Message or problem | What to do |
 | --- | --- |
+| macOS or Windows blocks the app | See [step 3](#step-3-start-the-app). The apps are built by GitHub from this source code |
 | The export is not in the list | Press **Choose ZIP files** and select all parts |
 | "This export is in HTML format" | Request a new export and choose **JSON** |
 | "The chosen ZIP may be only one part" | Choose all parts of the export together |
@@ -152,6 +164,10 @@ Instagram archives get their own colours:
 
 The app finds them by itself once they are installed.
 
+## Run from source
+
+Prefer to run the code yourself? Install [Python 3.10 or newer](https://www.python.org/downloads/), [download the source](https://github.com/Ihnatov-yuri/Local-Meta-export/archive/refs/heads/main.zip) and unpack it. Then double-click `start.command` on macOS or `start.bat` on Windows, or run `./start.command` on Linux. The first start downloads one library (Pillow).
+
 ## Command line
 
 ```sh
@@ -173,9 +189,12 @@ Pass all parts of one export at once. Run it without arguments to open the app p
 ```sh
 python demo/make_demo.py          # fictional exports in demo/out
 python -m unittest discover tests
+
+python -m pip install pyinstaller tzdata
+pyinstaller packaging/app.spec    # standalone app in dist
 ```
 
-`facebook.py` and `instagram.py` read the exports into the shared shape in `model.py`. `build.py` writes the archive, and `viewer.html` displays it.
+`facebook.py` and `instagram.py` read the exports into the shared shape in `model.py`. `build.py` writes the archive, and `viewer.html` displays it. Pushing a tag such as `v0.2.0` makes GitHub build, test and publish the apps.
 
 ## License
 
