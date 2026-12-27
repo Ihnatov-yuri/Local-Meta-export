@@ -7,3 +7,5 @@ demo/out/
 *.zip
 Facebook Archive*/
 Instagram Archive*/
+build/
+dist/

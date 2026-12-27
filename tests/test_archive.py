@@ -1,6 +1,7 @@
 """Run with: python -m unittest discover tests"""
 
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -13,7 +14,7 @@ ROOT = Path(__file__).parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "demo")]
 
 import make_demo  # noqa: E402
-from local_meta_export import media  # noqa: E402
+from local_meta_export import media, picker  # noqa: E402
 from local_meta_export.build import Builder, clean  # noqa: E402
 from local_meta_export.server import grouped  # noqa: E402
 from local_meta_export.source import ExportError, Source, fix_text  # noqa: E402
@@ -93,6 +94,15 @@ class ArchiveTest(unittest.TestCase):
 
 
 class SafetyTest(unittest.TestCase):
+    def test_file_window_script(self):
+        """Compile the system script without opening a window."""
+        if sys.platform == "darwin":
+            with tempfile.TemporaryDirectory() as t:
+                subprocess.run(["osacompile", "-o", f"{t}/x.scpt", "-e", picker.MAC], check=True)
+        elif sys.platform == "win32":
+            check = f"$e = $null; [void][Management.Automation.Language.Parser]::ParseInput(@'\n{picker.WINDOWS}\n'@, [ref]$null, [ref]$e); exit $e.Count"
+            subprocess.run(["powershell", "-NoProfile", "-Command", check], check=True)
+
     def test_text_repair(self):
         self.assertEqual(fix_text("Zo\u00c3\u00ab"), "Zoë")
         self.assertEqual(fix_text("Zoë ✓"), "Zoë ✓")

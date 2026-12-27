@@ -4,6 +4,7 @@ import json
 import re
 import secrets
 import threading
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -61,8 +62,33 @@ def grouped(files):
     return [{"name": name, "folder": folder, "paths": sorted(v), "size": sum(v.values())} for (folder, name), v in sorted(groups.items())]
 
 
-def serve(port=0, open_browser=True):
-    state, token = State(), secrets.token_urlsafe(24)
+class Presence:
+    """Lets the double-click app end by itself once its page is closed."""
+
+    TICK = 1
+    PATIENCE = 300   # browsers slow down hidden pages, so wait long before giving up
+    GOODBYE = 5      # a reload says goodbye too, so leave time for the page to return
+
+    def __init__(self):
+        self.left = None
+
+    def seen(self):
+        self.left = self.PATIENCE
+
+    def goodbye(self):
+        self.left = self.GOODBYE
+
+    def watch(self, state, stop):
+        while True:
+            time.sleep(self.TICK)
+            if self.left is not None and state.job["state"] != "running":
+                self.left -= self.TICK
+                if self.left <= 0:
+                    return stop()
+
+
+def serve(port=0, open_browser=True, until_closed=False):
+    state, token, presence = State(), secrets.token_urlsafe(24), Presence()
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -73,6 +99,7 @@ def serve(port=0, open_browser=True):
             host = self.headers.get("Host", "")
             good = host in (f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}")
             if good and (not need_token or secrets.compare_digest(self.headers.get("X-Token", ""), token)):
+                presence.seen()
                 return True
             self.send_error(403)
             return False
@@ -99,6 +126,9 @@ def serve(port=0, open_browser=True):
                 self.send_error(404)
 
         def do_POST(self):
+            if self.path == f"/api/bye?{token}" and self._allowed(False):
+                presence.goodbye()
+                return self._send({"ok": True})
             if not self._allowed():
                 return
             try:
@@ -122,7 +152,9 @@ def serve(port=0, open_browser=True):
 
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     address = f"http://127.0.0.1:{server.server_port}/"
-    print(f"Local Meta export is running at {address}\nClose this window or press Ctrl+C to stop.")
+    print(f"Local Meta export is running at {address}" + ("" if until_closed else "\nClose this window or press Ctrl+C to stop."))
+    if until_closed:
+        threading.Thread(target=presence.watch, args=(state, server.shutdown), daemon=True).start()
     if open_browser:
         webbrowser.open(address)
     try:

@@ -1,10 +1,28 @@
 import argparse
+import os
 import sys
 
-from . import __version__
+from local_meta_export import __version__
+
+PACKAGED = getattr(sys, "frozen", False)
+
+
+def prepare_packaged_app():
+    """Settle the differences between a double-click app and a terminal."""
+    if sys.stdout is None:   # the Windows app has no console
+        sys.stdout = sys.stderr = open(os.devnull, "w", encoding="utf-8")
+    elif hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+    if sys.platform.startswith("linux"):   # helpers must use the system's libraries, not the bundled ones
+        original = os.environ.pop("LD_LIBRARY_PATH_ORIG", None)
+        os.environ.pop("LD_LIBRARY_PATH", None)
+        if original:
+            os.environ["LD_LIBRARY_PATH"] = original
 
 
 def main():
+    if PACKAGED:
+        prepare_packaged_app()
     p = argparse.ArgumentParser(prog="local_meta_export", description="Turn Facebook and Instagram exports into a private offline archive.")
     p.add_argument("paths", nargs="*", help="all ZIP parts of one export, or an unpacked folder. Leave empty to open the app page.")
     p.add_argument("-o", "--out", help="where to put the archive (default: next to the export)")
@@ -19,11 +37,11 @@ def main():
     except ImportError:
         sys.exit("Pillow is missing. Run: python -m pip install pillow")
     if not o.paths:
-        from .server import serve
-        return serve(o.port, not o.no_browser)
+        from local_meta_export.server import serve
+        return serve(o.port, not o.no_browser, until_closed=PACKAGED)
 
-    from .build import Builder
-    from .source import ExportError
+    from local_meta_export.build import Builder
+    from local_meta_export.source import ExportError
     last = [""]
 
     def progress(step, done=0, total=0):

@@ -4,6 +4,8 @@ import shutil
 import subprocess
 import sys
 
+from .media import QUIET
+
 TITLE = "Choose all ZIP files of your export"
 
 MAC = f'''
@@ -39,5 +41,5 @@ def command():
 
 def choose_files():
     """The chosen paths. Empty when the window was closed."""
-    out = subprocess.run(command(), capture_output=True, text=True, encoding="utf-8", errors="replace", check=False).stdout
+    out = subprocess.run(command(), capture_output=True, text=True, encoding="utf-8", errors="replace", check=False, **QUIET).stdout
     return [line.strip() for line in out.splitlines() if line.strip()]

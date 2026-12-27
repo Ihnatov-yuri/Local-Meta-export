@@ -4,9 +4,13 @@ import os
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 
 from PIL import Image, ImageOps
+
+# No console window flashes up when the Windows app starts a helper.
+QUIET = {"creationflags": 0x08000000} if sys.platform == "win32" else {}
 
 IMAGES = {".jpg", ".png", ".gif", ".webp", ".heic", ".avif"}
 VIDEOS = {".mp4", ".mov"}
@@ -156,7 +160,7 @@ def make_thumb(path, target, ffmpeg=None):
             return None
         for seek in ("0.5", "0"):
             subprocess.run([ffmpeg, "-nostdin", "-y", "-loglevel", "error", "-ss", seek, "-i", str(path), "-frames:v", "1",
-                            "-vf", "scale=400:-2", "-q:v", "5", str(target)], timeout=90, check=False)
+                            "-vf", "scale=400:-2", "-q:v", "5", str(target)], timeout=90, check=False, **QUIET)
             if os.path.exists(target) and os.path.getsize(target):
                 break
         else:
@@ -211,7 +215,7 @@ def read_text(path, languages, tesseract):
         image.point(lambda v: 0 if v > 225 else 255).save(overlay)
         for file in (small, overlay):
             out = subprocess.run([tesseract, file, "-", "-l", languages, "--psm", "11", "tsv"], capture_output=True,
-                                 text=True, encoding="utf-8", errors="replace", timeout=120, check=False,
+                                 text=True, encoding="utf-8", errors="replace", timeout=120, check=False, **QUIET,
                                  env={**os.environ, "OMP_THREAD_LIMIT": "1"}).stdout
             text, score = _good_lines(out)
             if score > best_score:
@@ -241,4 +245,5 @@ def _good_lines(tsv):
 
 
 def tool(name):
-    return shutil.which(name)
+    """Apps started from the macOS Finder do not see Homebrew folders, so look there too."""
+    return shutil.which(name) or shutil.which(name, path="/opt/homebrew/bin:/usr/local/bin:/opt/local/bin")
